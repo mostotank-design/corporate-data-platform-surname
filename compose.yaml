@@ -6,15 +6,16 @@ services:
     environment:
       POSTGRES_DB: corporate
       POSTGRES_USER: corporate_user
-      POSTGRES_PASSWORD: corporate_password
+      POSTGRES_PASSWORD: ${CORPORATE_DB_PASSWORD:?Set CORPORATE_DB_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U corporate_user -d corporate"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 5
+      start_period: 20s
 
   app:
     build:
@@ -26,7 +27,7 @@ services:
       DB_PORT: 5432
       DB_NAME: corporate
       DB_USER: corporate_user
-      DB_PASSWORD: corporate_password
+      DB_PASSWORD: ${CORPORATE_DB_PASSWORD:?Set CORPORATE_DB_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy
@@ -59,12 +60,12 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://corporate_user:corporate_password@db:5432/corporate
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://corporate_user:${CORPORATE_DB_PASSWORD:?Set CORPORATE_DB_PASSWORD in .env}@db:5432/corporate
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: corporate
       DB_USER: corporate_user
-      DB_PASSWORD: corporate_password
+      DB_PASSWORD: ${CORPORATE_DB_PASSWORD:?Set CORPORATE_DB_PASSWORD in .env}
       RUSTFS_ENDPOINT: "http://rustfs:9000"
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?Set RUSTFS_ACCESS_KEY in .env}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?Set RUSTFS_SECRET_KEY in .env}
@@ -81,6 +82,26 @@ services:
       airflow standalone
       "
 
+  grafana:
+    image: grafana/grafana:12.3.0
+    container_name: corporate-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      CORPORATE_DB_PASSWORD: ${CORPORATE_DB_PASSWORD:?Set CORPORATE_DB_PASSWORD in .env}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   rustfs_data:
+  grafana_data:

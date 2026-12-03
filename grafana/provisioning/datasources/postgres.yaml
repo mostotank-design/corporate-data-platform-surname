@@ -1,0 +1,18 @@
+apiVersion: 1
+
+datasources:
+  - name: Corporate PostgreSQL
+    uid: corporate-postgres
+    type: postgres
+    access: proxy
+    url: db:5432
+    user: corporate_user
+    secureJsonData:
+      password: $CORPORATE_DB_PASSWORD
+    jsonData:
+      database: corporate
+      sslmode: disable
+      postgresVersion: 1800
+      timescaledb: false
+    isDefault: true
+    editable: true

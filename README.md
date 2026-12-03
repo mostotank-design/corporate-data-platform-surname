@@ -91,3 +91,28 @@
 Визуализация сохраняется в `analytics/reports/company_graph.png`, результаты
 анализа описаны в `analytics/reports/graph_analysis.md`. Подробности модели:
 `docs/graph-model.md`.
+
+
+## Grafana: мониторинг бизнес-показателей
+
+Grafana подключается к PostgreSQL. Источник данных и Dashboard автоматически загружаются
+из каталога `grafana/`. Скопируйте `.env.example` в `.env`, заполните локальные значения,
+затем выполните:
+
+    docker compose up -d db grafana
+    docker compose ps
+
+Grafana: http://localhost:3000. Учетные данные хранятся только в локальном `.env`.
+Дашборд **Corporate Data Platform - Overview** содержит KPI, диаграммы по городам и
+отраслям, таблицу крупнейших организаций и среднюю численность по городам.
+Обновление данных — 30 секунд.
+
+## Технический мониторинг
+
+    docker compose ps -a
+    docker compose logs --tail=50 db
+    docker stats --no-stream
+    python scripts/check_services.py
+
+Скрипт сохраняет состояние сервисов в `monitoring/reports/service_status.json`.
+Документация: `docs/monitoring.md` и `docs/service-monitoring.md`.
