@@ -20,3 +20,6 @@ Thumbs.db
 
 # Apache Airflow runtime logs
 airflow/logs/
+
+# Generated runtime monitoring report
+monitoring/reports/service_status.json
