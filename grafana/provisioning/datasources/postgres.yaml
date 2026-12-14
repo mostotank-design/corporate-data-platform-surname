@@ -6,9 +6,9 @@ datasources:
     type: postgres
     access: proxy
     url: db:5432
-    user: corporate_user
+    user: $GRAFANA_DB_USER
     secureJsonData:
-      password: $CORPORATE_DB_PASSWORD
+      password: $GRAFANA_DB_PASSWORD
     jsonData:
       database: corporate
       sslmode: disable

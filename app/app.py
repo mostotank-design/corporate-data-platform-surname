@@ -1,12 +1,15 @@
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
 import psycopg
+
 
 DB_HOST = os.getenv("DB_HOST", "db")
 DB_NAME = os.getenv("DB_NAME", "corporate")
-DB_USER = os.getenv("DB_USER", "corporate_user")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "corporate_password")
+DB_USER = os.environ["DB_USER"]
+DB_PASSWORD = os.environ["DB_PASSWORD"]
 DB_PORT = os.getenv("DB_PORT", "5432")
+
 
 def get_companies():
     with psycopg.connect(
@@ -14,15 +17,18 @@ def get_companies():
         port=DB_PORT,
         dbname=DB_NAME,
         user=DB_USER,
-        password=DB_PASSWORD
+        password=DB_PASSWORD,
     ) as connection:
         with connection.cursor() as cursor:
-            cursor.execute("""
-                SELECT id, name, industry, city, employees 
-                FROM companies 
+            cursor.execute(
+                """
+                SELECT id, name, industry, city, employees
+                FROM companies
                 ORDER BY id
-            """)
+                """
+            )
             return cursor.fetchall()
+
 
 class PlatformHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -39,7 +45,7 @@ class PlatformHandler(BaseHTTPRequestHandler):
                     <td>{company[4]}</td>
                 </tr>
                 """
-            
+
             html = f"""
             <!DOCTYPE html>
             <html lang="ru">
@@ -64,7 +70,7 @@ class PlatformHandler(BaseHTTPRequestHandler):
                 <p>Версия приложения: 2.0</p>
                 <p>Контейнеризация: Docker</p>
                 <p>Источник данных: PostgreSQL</p>
-                
+
                 <h3>Организации</h3>
                 <table>
                     <tr>
@@ -83,17 +89,17 @@ class PlatformHandler(BaseHTTPRequestHandler):
             self.send_header("Content-type", "text/html; charset=utf-8")
             self.end_headers()
             self.wfile.write(html.encode("utf-8"))
-            
+
         except Exception as error:
-            html = f"""
-            <h1>Corporate Data Platform</h1>
-            <h2>Ошибка подключения к базе данных</h2>
-            <p>{error}</p>
-            """
+            print(f"Database request failed: {error}", flush=True)
             self.send_response(500)
             self.send_header("Content-type", "text/html; charset=utf-8")
             self.end_headers()
-            self.wfile.write(html.encode("utf-8"))
+            self.wfile.write(
+                b"<h1>Corporate Data Platform</h1>"
+                b"<p>Database request failed. Check application logs.</p>"
+            )
+
 
 server = HTTPServer(("0.0.0.0", 8000), PlatformHandler)
 

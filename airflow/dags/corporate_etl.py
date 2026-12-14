@@ -24,8 +24,8 @@ def corporate_etl():
             host=os.getenv("DB_HOST", "db"),
             port=os.getenv("DB_PORT", "5432"),
             dbname=os.getenv("DB_NAME", "corporate"),
-            user=os.getenv("DB_USER", "corporate_user"),
-            password=os.getenv("DB_PASSWORD", "corporate_password"),
+            user=os.environ["DB_USER"],
+            password=os.environ["DB_PASSWORD"],
         )
         try:
             with connection.cursor() as cursor:
@@ -106,10 +106,8 @@ def corporate_etl():
         client = boto3.client(
             "s3",
             endpoint_url=os.getenv("RUSTFS_ENDPOINT", "http://rustfs:9000"),
-            aws_access_key_id=os.getenv("RUSTFS_ACCESS_KEY", "rustfsadmin"),
-            aws_secret_access_key=os.getenv(
-                "RUSTFS_SECRET_KEY", "rustfssecret123"
-            ),
+            aws_access_key_id=os.environ["RUSTFS_ACCESS_KEY"],
+            aws_secret_access_key=os.environ["RUSTFS_SECRET_KEY"],
             region_name="us-east-1",
             config=Config(s3={"addressing_style": "path"}),
         )
