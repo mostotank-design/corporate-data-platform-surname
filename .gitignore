@@ -1,11 +1,17 @@
-﻿# Python
+# Python
 __pycache__/
 *.pyc
 .venv/
 venv/
 
-# Environment variables
+# Local environment and secrets
 .env
+.env.*
+!.env.example
+
+# Local Kubernetes secrets and sensitive reports
+kubernetes/*.local.yaml
+security/local/
 
 # IDE
 .vscode/
