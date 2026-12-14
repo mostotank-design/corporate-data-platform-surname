@@ -33,7 +33,7 @@
 
     docker compose exec db psql -U corporate_user -d corporate
 
-В приглашении psql выполните password app_reader, затем password grafana_reader; для каждого пользователя введите пароль, совпадающий с локальным .env. Завершите сеанс командой q.
+В приглашении psql выполните команду \password app_reader, затем \password grafana_reader. Для каждого пользователя введите пароль, совпадающий с локальным .env. Завершите сеанс командой \q.
 
 ## Подключение сервисов
 
