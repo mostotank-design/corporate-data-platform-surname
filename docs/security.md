@@ -94,3 +94,50 @@ Deployment получает DB_USER и DB_PASSWORD через Secret с имен
 18. **Как проверить, что файл исключен из Git?** Выполнить git check-ignore .env и git check-ignore kubernetes/app-secret.local.yaml; проверить, что файлов нет среди staged changes.
 19. **Почему удаление пароля из текущей версии файла не удаляет его из истории Git?** Старые коммиты содержат прежнее содержимое. Если секрет был опубликован, его нужно сменить; очистка истории — отдельная операция.
 20. **Какие дополнительные меры нужны для production?** Защищенное хранилище и ротация секретов, TLS, сетевые ограничения, строгий RBAC, регулярные обновления, резервное копирование, аудит и оповещения.
+
+## Локальные проверки
+
+Проверьте права app_reader. Команда запросит пароль из локального .env:
+
+    docker compose exec db psql -h localhost -U app_reader -d corporate -W
+
+В psql выполните по очереди:
+
+    SELECT COUNT(*) FROM companies;
+    UPDATE companies SET employees = employees WHERE id = -1;
+    DELETE FROM companies WHERE id = -1;
+    CREATE TABLE security_test (id INTEGER);
+    \q
+
+SELECT должен вернуть число строк. UPDATE, DELETE и CREATE TABLE должны завершиться отказом в правах; UPDATE и DELETE используют условие, которое не совпадает с существующими строками.
+
+В Grafana откройте Explore, выберите Corporate PostgreSQL и выполните:
+
+    SELECT city, COUNT(*) AS company_count
+    FROM companies
+    GROUP BY city;
+
+Чтение должно сработать. Для проверки запрета изменения используйте:
+
+    UPDATE companies SET employees = employees WHERE id = -1;
+
+Ожидается отказ в UPDATE, при этом Dashboard продолжает работать.
+
+Проверьте, что локальные секреты исключены из Git:
+
+    git check-ignore .env
+    Copy-Item kubernetes/app-secret.example.yaml kubernetes/app-secret.local.yaml
+    # В локальном файле замените CHANGE_ME на пароль app_reader
+    git check-ignore kubernetes/app-secret.local.yaml
+    git status --short
+
+Обе команды git check-ignore должны вывести соответствующие пути. Не добавляйте локальные секреты через git add.
+
+Если используется Docker Desktop Kubernetes, примените Secret и Deployment:
+
+    kubectl apply -f kubernetes/app-secret.local.yaml
+    kubectl apply -f kubernetes/deployment.yaml
+    kubectl rollout status deployment/corporate-data-deployment
+    kubectl get pods
+
+После успешных проверок заполните фактические результаты в security/security-test-report.md. Не подставляйте ожидаемый результат вместо фактического.
